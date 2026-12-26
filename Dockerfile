@@ -1,7 +1,7 @@
 ARG PLAYWRIGHT_VERSION=1.66.1
 FROM oven/bun:1.3.11 AS build
 WORKDIR /app
-COPY package.json bun.lock ./
+COPY --chmod=0644 package.json bun.lock ./
 RUN bun install --frozen-lockfile --production --ignore-scripts
 COPY src/ src/
 ARG PLAYWRIGHT_VERSION
