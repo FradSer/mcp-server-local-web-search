@@ -21,6 +21,20 @@ To install dependencies:
 bun install
 ```
 
+## Docker
+
+Build the image and start the server with stdin attached. MCP exchanges JSON
+over standard input and output, so leave the terminal flag off.
+
+```sh
+docker build -t mcp-server-local-web-search .
+docker run --rm -i --init mcp-server-local-web-search
+```
+
+The image includes Chromium. Keep `show` set to `false` in a headless container.
+When upgrading Playwright, update the browser image tag to match the version
+of `playwright-core` in `bun.lock`.
+
 ## Setup
 
 Run the setup script to configure the MCP server:

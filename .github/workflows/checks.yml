@@ -1,0 +1,25 @@
+name: Pull request checks
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.11
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun audit
+      - run: bun run typecheck
+      - run: bun run build
+      - run: docker build -t local-web-search:test .
+      - name: Verify stdio and Chromium without network access
+        run: docker run --rm -i --init --network=none --entrypoint=node local-web-search:test - < tests/container.cjs
