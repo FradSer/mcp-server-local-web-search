@@ -55,7 +55,7 @@ function getSearchUrl(options: SearchParams) {
  * Execute web search using browser
  */
 async function executeWebSearch(params: SearchParams): Promise<SearchResult[]> {
-  console.error('Starting search with params:', params);
+  console.error('Starting search');
   
   const browserType = chromium;
   let browser;
@@ -86,7 +86,6 @@ async function executeWebSearch(params: SearchParams): Promise<SearchResult[]> {
     });
     
     const url = getSearchUrl(params);
-    console.error('Navigating to URL:', url);
     
     const response = await page.goto(url, { 
       waitUntil: 'networkidle',
@@ -122,27 +121,6 @@ async function executeWebSearch(params: SearchParams): Promise<SearchResult[]> {
       
     if (!resultsPresent) {
       console.error('No search results found after waiting');
-      // Try alternative selectors
-      const altSelectors = ['div[data-hveid]', 'div.yuRUbf', '#search'];
-      for (const selector of altSelectors) {
-        console.error(`Trying alternative selector: ${selector}`);
-        const found = await page.$(selector);
-        if (found) {
-          console.error(`Found results with selector: ${selector}`);
-          break;
-        }
-      }
-      
-      // Try to get page content for debugging
-      const pageContent = await page.content();
-      console.error('Page content:', pageContent.slice(0, 1000));
-      
-      // Take a screenshot for debugging
-      if (params.show) {
-        await page.screenshot({ path: 'debug-screenshot.png' });
-        console.error('Screenshot saved as debug-screenshot.png');
-      }
-      
       return [];
     }
     
@@ -176,7 +154,7 @@ async function executeWebSearch(params: SearchParams): Promise<SearchResult[]> {
     const results = await Promise.all(
       limitedLinks.map(async (item, index) => {
         try {
-          console.error(`Processing link ${index + 1}/${limitedLinks.length}: ${item.url}`);
+          console.error(`Processing link ${index + 1}/${limitedLinks.length}`);
           const page = await context.newPage();
           const response = await page.goto(item.url, { 
             timeout: 30000,
@@ -194,8 +172,8 @@ async function executeWebSearch(params: SearchParams): Promise<SearchResult[]> {
             ...item,
             content: params.truncate ? content.slice(0, params.truncate) : content
           } as SearchResult;
-        } catch (error) {
-          console.error(`Error visiting ${item.url}:`, error);
+        } catch {
+          console.error(`Failed to load link ${index + 1}`);
           return null;
         }
       })
@@ -204,18 +182,12 @@ async function executeWebSearch(params: SearchParams): Promise<SearchResult[]> {
     const validResults = results.filter((result): result is SearchResult => result !== null);
     console.error('Successfully processed', validResults.length, 'results');
     
-    // Close browser after all operations are complete
-    await browser.close();
-    console.error('Browser closed');
-    
     return validResults;
-  } catch (error) {
-    console.error('Search error:', error);
-    if (browser) {
-      await browser.close();
-      console.error('Browser closed after error');
-    }
-    return [];
+  } catch {
+    throw new Error('Web search failed. Check the browser installation and network access.');
+  } finally {
+    // Release Chromium even when no results were found.
+    await browser?.close();
   }
 }
 

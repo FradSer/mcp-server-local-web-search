@@ -7,7 +7,7 @@ COPY src/ src/
 RUN bun build ./src/index.ts --target=node --packages=external --outfile=server.js
 
 # Keep this tag in sync with playwright-core in bun.lock.
-FROM mcr.microsoft.com/playwright:v1.51.0-noble
+FROM mcr.microsoft.com/playwright:v1.66.1-noble
 WORKDIR /app
 COPY --from=build /app/package.json /app/server.js ./
 COPY --from=build /app/node_modules ./node_modules
